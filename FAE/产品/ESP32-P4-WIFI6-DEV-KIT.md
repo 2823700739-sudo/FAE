@@ -94,7 +94,9 @@ tags: [FAE, ESP32-P4, USB, 音频, 烧录]
 - **涉及产品/型号**：ESP32-P4-WIFI6-DEV-KIT/B、40Pin。
 - **根因**：40Pin的5V接板上公共电源轨，可供整板降压，CSI摄像头再从板端供电。
 - **回复内容（解决方法）**：外部稳定5V接物理2或4脚5V，GND接例如6脚；CSI摄像头通常不另接电源。建议按负载先选5V/3A并用短粗线，注意屏幕启动压降。5V不得接3V3/GPIO，需多入口时先设计隔离。[资料](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/Resources-And-Documents/)。
+  2026-12-01增量补充：2026-11-27客户带三个外部模块询问5V/5A：适配器5A是供电能力，不强制灌入，建议在电源端分支给板和模块，避免所有电流穿过开发板。内部FAQ将本型号5V排针输入记为最大3A，此为内部支持记录，未提供板级实测，和上文“建议用3A适配器”的证据不同。图中3A MAX是3.3V稳压输出标注，且板载已消耗一部分，不能当5V全部外供保证；两个Type-C持续输入上限公开资料未给。3.3V模块另降压、信号共地；仍缺模块型号、峰值及现有接法，5A是否足够未核算。
 - **相关报错/日志**：⚠️ 图纸接线结论未实板供电；3A是供电余量建议，不是整板耗电或排针额定值。
+- **来源与资料**：[官方资料](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/)；[原理图](https://files.waveshare.net/wiki/ESP32-P4-WIFI6-DEV-KIT/ESP32-P4-WIFI6-DEV-KIT.pdf)；内部知识库02-引脚接线.md > ESP32-P4-WIFI6-DEV-KIT 杜邦线引脚能否作电源输入 / 最大电流（本次只读复核）及2026-11-27《确认 P4 WIFI6 供电能力》。
 
 ### RTC 电池口能否给整板供电，如何使用电池和 PoE
 - **客户问题/现象**：询问锂电池规格、整机移动供电及网口PoE。
@@ -173,6 +175,30 @@ tags: [FAE, ESP32-P4, USB, 音频, 烧录]
 - **相关报错/日志**：🔍 2026-11-25《确认 ESP32-P4-WIFI6-DEV-KIT 能否运行 YOLO》；无本板编译、烧录或相机端到端测试。上游main可变，实际版本应固定commit后复测。
 - **来源与资料**：[微雪产品资料](https://docs.waveshare.com/ESP32-P4-WIFI6-DEV-KIT)；[ESP-DL模型库](https://github.com/espressif/esp-dl/blob/master/models/README.md)；[COCO模型基准](https://github.com/espressif/esp-dl/blob/master/models/coco_detect/README.md)；[YOLO11n示例](https://github.com/espressif/esp-dl/blob/master/examples/yolo11_detect/README.md)。
 
+### 三个 USB-CAN-A 能否扩展三路 CAN，是否即插即用
+- **客户问题/现象**：希望把3个USB-CAN-A插入开发板得到三路CAN。
+- **涉及产品/型号**：ESP32-P4-WIFI6-DEV-KIT、USB-CAN-A、USB Host/CH34x。
+- **根因**：USB-CAN-A走USB转串口及专用串口转CAN协议；多端口、Host驱动及HUB支持不由插接自动实现。
+- **回复内容（解决方法）**：可作为开发方案评估，未验证三路并发。先按本板Rev1.1/Rev1.2选择1号直连口（分别DEVICE/HOST），接稳定供电的外置HUB和3个模块；不能统一写跳HOST。启用Host HUB及匹配CH34x类驱动，按设备地址分别管理并实现模块协议。若HS HUB下FS设备因TT限制失败，使用支持fsls_only的栈验证全速Host；降速不保留HS吞吐。原问答记录模块串口默认2Mbps、CAN最高1Mbps和CAN2.0A/B，需按实际版本配置并测并发丢帧。未购模块且仅要本机3路经典CAN时，优先评估P4三路原生TWAI加3个收发器。
+- **相关报错/日志**：🔍 2026-11-30《确认开发板能否实现三路 CAN》；无3模块枚举/并发验证，不支持据此承诺CAN FD或每路满负载。
+- **来源与资料**：[板卡FAQ跳线](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/FAQ/)；[USB-CAN-A协议](https://www.waveshare.net/wiki/USB-CAN-A)；[CH34x Host组件](https://components.espressif.com/components/espressif/usb_host_ch34x_vcp)；[Host全速模式](https://docs.espressif.com/projects/esp-usb/en/latest/esp32p4/usb_host.html#full-low-speed-only-host)。
+
+### USB键鼠插入后能否识别，“映射”是否指模拟键鼠
+- **客户问题/现象**：客户说映射鼠标键盘，实际意图未完全明确。
+- **涉及产品/型号**：ESP32-P4-WIFI6-DEV-KIT，USB HID Host/Device。
+- **根因**：识别外接键鼠、将按键绑定业务和板子模拟键鼠给电脑是不同角色。
+- **回复内容（解决方法）**：若要读取外接USB键鼠，运行ESP-IDF HID Host示例，单设备先接1号直连口：Rev1.1跳DEVICE、Rev1.2跳HOST，再核对枚举和HID报告解析。按键绑定还需业务逻辑；若要控制电脑/平板则另做HID Device，不套用Host测试。出厂固件是否接入键鼠输入尚未验证，先明确客户要哪种效果。
+- **相关报错/日志**：🔍 2026-11-30《确认 USB 鼠标键盘识别能力》；后续工程只复验构建，未成功烧录或硬件识别。
+- **来源与资料**：[本型号FAQ](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/FAQ/)；[乐鑫HID Host](https://docs.espressif.com/projects/esp-usb/en/latest/esp32p4/usb_host.html#hid)；本页[[ESP32-P4-WIFI6-DEV-KIT#平板不识别开发板为键鼠，USB-A与Type-C怎样分工|Device方向的已有问题]]。
+
+### 是否支持 PD 快充，RTC电池充电是否需要协议
+- **客户问题/现象**：客户询问充电协议与PD支持。
+- **涉及产品/型号**：ESP32-P4-WIFI6-DEV-KIT，两个Type-C与RTC备用电池座。
+- **根因**：原问答图纸的CC下拉用于5V受电，不是PD协商；RTC备用限流充电与整机USB供电不是一回事。
+- **回复内容（解决方法）**：不支持协商9V/12V等PD快充，两个Type-C按普通5V供电。支持默认5V的PD充电器可供电，不使用升压诱骗线。RTC座仅给可充电备用电池，所查电路用二极管及4.7kΩ限流，无充电协议协商；不要把RTC口当整板锂电池充放电口。
+- **相关报错/日志**：🔍 2026-11-27《查询充电协议及 PD 支持》首轮；图纸判断，无具体充电器/RTC充电实测。
+- **来源与资料**：[本板原理图](https://files.waveshare.net/wiki/ESP32-P4-WIFI6-DEV-KIT/ESP32-P4-WIFI6-DEV-KIT.pdf)；[硬件说明](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/)。
+
 ## 其他问题
 
 ### 语音播报时能否按键、唤醒词或直接插话打断
@@ -238,7 +264,9 @@ tags: [FAE, ESP32-P4, USB, 音频, 烧录]
 - **涉及产品/型号**：ESP32-P4-WIFI6-DEV-KIT、P4 eFuse、Flash Encryption、Secure Boot。
 - **根因**：eFuse已写位不可通过清空Flash撤销；安全配置生效不等于一定无法恢复，恢复路径取决于下载权限、密钥/签名、备份和可用OTA。
 - **回复内容（解决方法）**：先保留Flash与现有证据，暂停全擦/新增eFuse操作；收集版本、配置/烧录过程、完整启动错误以及已有只读安全信息，只询问是否持有密钥，不收取密钥。开发/量产加密模式按实际计数和保护状态分别评估；可用路径可能是匹配密钥的预加密固件、受信任签名固件或现有OTA，不能承诺任一条件均能恢复。若确实没有可用恢复入口，可评估更换全新、未配置安全位且型号/板级供电兼容的P4或整个模组；仅换Flash不能清除P4 eFuse。更换后应准备适合新芯片/密钥状态的镜像，原加密Flash内容不能默认沿用，也先审核原工程自动启用安全位的配置。焊接/量产流程需工程师评估，不以重刷保证恢复。
+  2026-12-01增量补充：2026-11-27用户确认用于P4 FAQ的提醒：安全eFuse不可逆，擦Flash/重刷/换Flash不能撤销；部分配置在首次启动自动写入。日常下载无需主动写安全位，异常先暂停破坏性操作并保留日志，存在合规下载或OTA入口时仍评估恢复。售后政策按当次用户确认及本次可访问DEV-KIT FAQ记录：只有经售后检测确认，因自行写eFuse导致主控锁死且无法恢复时，必须拆换主控，此类故障不属免费保修；不把任何安全模式或普通烧录失败直接归此结论。后续在指定本地上传目录19个P4 FAQ写入/构建通过是文档验证，不是19款硬件恢复验证。本次只维护知识库，未改Wiki或写eFuse。
 - **相关报错/日志**：状态：恢复与更换方案尚未验证；无实际eFuse状态、密钥是否保留及成功恢复反馈。来源：2026-11-06《排查 P4 开发板 eFuse 加密补救》，本次读取完整原问答；除另注外无本板实测。
+- **来源与资料**：[本型号FAQ当前风险/保修说明](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/FAQ/)；[乐鑫eFuse](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/espefuse/index.html)；[Flash加密](https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32p4/security/flash-encryption.html)；2026-11-27《查询充电协议及 PD 支持》后续用户确认与写入记录。
 
 ### Hosted SDIO Function 1 初始化 0x107，是否要降级 IDF6
 - **客户问题/现象**：Wi-Fi初始化时sdmmc_io_rw_direct返回0x107、sdio_card_fn_init/ensure_slave_bus_ready失败，后续崩溃；客户明确rev3.2/IDF6.0.2与10_wifistation。

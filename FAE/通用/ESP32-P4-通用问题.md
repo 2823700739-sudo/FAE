@@ -246,3 +246,11 @@ tags: [FAE, ESP32-P4, ESP-IDF, LVGL, 编译]
 - **根因**：EXAMPLE_MODE_ECHO依赖!EXAMPLE_BSP，默认P4开BSP因而选不到；原聊天发现es8311组件target条件漏了esp32p4。当前本地manifest已包含P4，需先查看现状，不重复套旧补丁。
 - **回复内容（解决方法）**：menuconfig→Example Configuration取消Enable BSP，再选Example mode→echo；原答建议MIC gain18dB、Voice volume先30，再按实际硬件/声学调试。关闭BSP会走example_config.h手动引脚，须逐项对照准确板图，不能仅改选项直接假定可用。若确实缺头文件，检查main/idf_component.yml的espressif/es8311 ^1.0.0是否允许esp32p4，再idf.py reconfigure/build。期望日志[echo] Echo start，代表采麦后扬声器回放，不是AEC回声消除；扬声器远离麦克风防啸叫。[本地配置](C:/Users/admin/Desktop/P4/ESP32-P4-Platform/ESP32-P4-Platform-main/examples/esp-idf/12_I2SCodec/main/Kconfig.projbuild)。
 - **相关报错/日志**：⚠️ 2026-11-10《查找 echo 模式打开方法》只给出依赖修正建议，未编译验证；本次复核Kconfig的!EXAMPLE_BSP以及manifest现已含P4，不据文件改动推定构建或录放音成功。
+
+### VS Code任务显示失败，但实际是安全下载拒绝明文烧录
+- **客户问题/现象**：USB-Host-Enum工程被称为插件无法编译，Build/Flash/Monitor组合任务失败。
+- **涉及产品/型号**：ESP32-P4、ESP32-P4-USB-Host-Enum工程；COM199实物准确板型未独立确认。
+- **根因**：编译成功与后续烧录失败是不同阶段；esptool连接后检测Flash加密及安全下载，拒绝本次明文镜像。
+- **回复内容（解决方法）**：原问答用IDF6.0.2单独idf.py build退出0，生成esp32_p4_usb_host_enum.bin；仅编译用Build Your Project。运行到该设备前先核对其既有安全配置、更新入口及符合要求的镜像；不以--force、全擦或追加eFuse来跳过保护。保留完整报错并区分连接、擦除、写入和校验阶段，不把COM199安全状态套给所有DEV-KIT。
+- **相关报错/日志**：⚠️ 实际报错：Detected flash encryption and secure download mode enabled. 原问答复验构建通过；本次只确认246448字节产物仍在，未重建、烧录或验证设备运行。来源：2026-11-30《确认 USB 鼠标键盘识别能力》后续。
+- **来源与资料**：[esptool加密保护](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/esptool/basic-commands.html#encrypted-flash-protection)；原工程Desktop/ESP32-P4-USB-Host-Enum及聊天记录；[[ESP32-P4-WIFI6-DEV-KIT#烧写 eFuse 和 Flash 加密后能否补救，换主控是否能恢复|安全恢复边界]]。

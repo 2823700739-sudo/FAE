@@ -152,9 +152,10 @@ tags: [FAE, ESP32-P4, 摄像头, ESP32-C6, USB, UART]
 - **根因**：板卡支持USB Host并具备PSRAM，可运行UVC Host；但摄像头必须符合USB UVC协议，且USB摄像头的吞吐与板载MIPI-CSI摄像头不是同一条链路。
 - **回复内容（解决方法）**：将板载USB跳线切到HOST，把摄像头接入直连P4的1号Type-A口，优先使用ESP-IDF的`peripherals/usb/host/uvc`示例验证。建议先从MJPEG、640×480、15FPS开始并启用PSRAM，Logitech C270/C170等在乐鑫示例中有测试记录。优先选择能直接输出MJPEG的摄像头；高耗电型号应使用稳定电源或自供电Hub。
   2026-11-24增量补充：IMX577 12MP USB Camera(B)可按UVC开发路径评估，先接与原生HS Host通路对应的1号口并核对Host跳线；Windows/Linux“免驱”不表示ESP32出厂固件可直接显示。B款需C/CS镜头，客户所示无镜头需补齐。先枚举它实际支持的MJPEG分辨率/帧率；原示例640×480@15fps只有相机实际提供该模式才适用。日志收到New frame仅证明取帧，不代表已解码显示；3840×3024是相机规格，不能当P4可实时预览保证。
+  2026-12-01增量补充：2026-12-01再次询问USB相机，沿用1号直连Type-A、Module版FAQ的HOST选择，别套普通WIFI6-DEV-KIT的Rev1.1跳线规则。原答参考IDF5.5.4的peripherals/usb/host/uvc，默认MJPEG640×480@15fps仍须相机支持；New frame!仅表示收到帧，不等于显示完成。本次没有增加实机验证。
 - **相关报错/日志**：⚠️ 商品页的1080P@30fps主要针对MIPI-CSI接口，不能直接视为USB摄像头也能达到相同性能；实际分辨率和帧率取决于UVC格式、USB带宽与缓冲配置。
   🔍 未在该开发板上完成此IMX577的取帧或显示测试。 来源：2026-11-23《确认摄像头能否直接使用》。
-
+- **来源与资料**：[Module版FAQ](https://docs.waveshare.net/ESP32-P4-Module-DEV-KIT/FAQ/)；[IDF5.5.4 UVC示例](https://github.com/espressif/esp-idf/blob/v5.5.4/examples/peripherals/usb/host/uvc/README.md)；2026-12-01《确认 P4 开发套件能否接 USB 摄像头》。
 
 ### 能否运行 Linux 并连接 MIPI 屏和功能按键
 - **客户问题/现象**：希望开发板作为Linux平台，连接MIPI屏并通过扩展GPIO接功能开关按键。
@@ -251,6 +252,14 @@ tags: [FAE, ESP32-P4, 摄像头, ESP32-C6, USB, UART]
 - **回复内容（解决方法）**：最多评估3路独立经典CAN，每路2个空闲GPIO加1个匹配3.3V逻辑的收发器。图纸候选为TX/RX：①GPIO4/P6-17与GPIO5/P6-15；②GPIO20/P6-14与GPIO21/P6-12；③GPIO22/P6-11与GPIO23/P6-8。以SN65HVD230模块为例，P6-18为3.3V、P6-19为GND；TX/RX接模块逻辑侧，CANH/CANL只能从收发器总线侧接出。IDF5.5的io_cfg.tx/rx填GPIO编号而非排针物理号。核对用户程序、启动脚、USB/串口/I2C及ADC/电机等占用；这些候选与本页TB6612及ADC方案不能同时无冲突使用。P4 TWAI不支持CAN FD。
 - **相关报错/日志**：🔍 来源问答：2026-11-26《确认 ESP32-P4-Module-DEV-KIT 的 CAN 支持》，3轮完整读取；P6针号已核对，未做单路或三路并行收发测试。
 - **来源与资料**：[官方引脚定义](https://docs.waveshare.net/ESP32-P4-Module-DEV-KIT/#引脚定义)；[[FAE/资源/资料/ESP32-P4-Module-DEV-KIT/ESP32-P4-Module-DEV-KIT-原理图-2026-11-27.pdf|原理图第1页P6]]；[IDF5.5 TWAI](https://docs.espressif.com/projects/esp-idf/zh_CN/release-v5.5/esp32p4/api-reference/peripherals/twai.html)；[TI SN65HVD230](https://www.ti.com/product/SN65HVD230)。
+
+### 能接多大分辨率的屏，1080p是否意味着60Hz已适配
+- **客户问题/现象**：询问最高显示分辨率及1080p规格出处。
+- **涉及产品/型号**：ESP32-P4-Module-DEV-KIT，2-lane MIPI-DSI。
+- **根因**：芯片显示能力、面板分辨率、BSP适配和刷新率是不同层级；H.264的1080p@30fps不是显示刷新率。
+- **回复内容（解决方法）**：原问答所查常规8寸/10.1寸已适配屏为800×1280，另列8.8寸480×1920长条屏；不是可任意接所有同分辨率面板。乐鑫产品页称可支持1080p显示/录像，1920×1080为对应标准分辨率，但该句未给显示刷新率。接第三方面板需核对2-lane、针序、供电、初始化及链路带宽；60Hz不能由1080p或编码30fps推导。按所用BSP支持列表和具体屏幕验证。
+- **相关报错/日志**：🔍 2026-11-27《查询屏幕分辨率支持》两轮；资料支持范围，无1080p屏或60Hz上板测试。
+- **来源与资料**：[本板FAQ适配入口](https://docs.waveshare.net/ESP32-P4-Module-DEV-KIT/FAQ/)；[BSP屏幕列表](https://github.com/waveshareteam/Waveshare-ESP32-components/tree/master/bsp/esp32_p4_platform)；[乐鑫P4产品页](https://www.espressif.com/zh-hans/products/socs/esp32-p4)；[DSI指南](https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/mipi_dsi_lcd.html)。
 
 ## 其他问题
 

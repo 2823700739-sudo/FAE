@@ -58,7 +58,9 @@ tags: [FAE, ESP32-P4, Module, UART, 认证, 天线, 量产]
   低功耗补充：C6 GPIO2→P4 GPIO6可用于C6唤醒休眠中的P4；GPIO54→C6 EN才是复位。需主从固件启用并正确配置唤醒功能，不是连线后自动生效，常规数据仍走SDIO。所给板图为R52=0Ω唤醒线、R54=0Ω复位线，位号不能跨板照搬。[Hosted 2.8.3低功耗示例](https://components.espressif.com/components/espressif/esp_hosted/versions/2.8.3/examples/host_network_split__power_save?language=en)。来源：2026-10-21“查明 GPIO6 与 C6 GPIO2 的用途”。
   增量补充（2026-10-31整理）：2026-10-28 Module-U软件入口：先用Platform examples/esp-idf/10_wifistation，目标esp32p4，配置2.4GHz凭据并保留Hosted/esp_wifi_remote和板级SDIO；P4应用使用esp_wifi接口。已有匹配C6固件时日常只更新P4，擦除/刷其他C6固件后需恢复；自制底板另核对供电/复位/天线，未客户底板联调。
   2026-11-02补充：《确认模块是否支持5.8G Wi-Fi》明确本Module/Module-U板载C6只能2.4GHz Wi-Fi，不能连接5GHz/5.8GHz热点；Wi-Fi6不等于双频。需要5GHz时按具体C5双频产品重新选型，不承诺直接替焊C6可用。[该模组商品页](https://www.waveshare.net/shop/ESP32-P4-Module.htm)。
+  2026-12-01增量补充：2026-11-27客户为P4 v1.x，问C6出厂Hosted与Slot1@400kHz超时：按标准出厂配置有C6从机固件，不能由当前握手超时推断空Flash；客户C6现场内容未读。GPIO54低后高是复位启动，GPIO6为唤醒线，不混为同一功能。先用匹配v1.x的官方10_wifistation、独立构建目录只更新P4作对照，保留C6。原答的esp32p4_rev1_3.defaults是当时仓库快照；本次FAQ列config/esp32p4_rev_pre_v3.defaults等共享配置，实际以所用commit为准。400kHz是正常探测频率：CMD5无响应查GPIO、EN、IO9及C6冷启动日志；Card init success后等不到INIT再查Hosted数据通道和主从锁定依赖，通用SDMMC探测不等于Hosted初始化。仍无客户完整双端日志或复测。
 - **相关报错/日志**：🔍 映射依据 V1.1 图纸，其他硬件版次应复核。相关软件配置见 [[ESP32-P4-Module-DEV-KIT#如何通过板载 C6 实现 BLE，需要哪些组件]]。
+- **来源与资料**：[标准出厂固件说明](https://docs.waveshare.net/ESP32-P4-Module-DEV-KIT/FAQ/)；[版本构建说明](https://github.com/waveshareteam/ESP32-P4-Platform/blob/main/docs/ESP32P4_REVISION_CONFIG.md)；[Hosted初始化](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/getting-started-mcu.md#1-sdio)；2026-11-27《核实 P4 模组 C6 固件》。
 
 ### 使用百兆网口会与板载 C6 Wi-Fi 的 SDIO 引脚冲突吗
 - **客户问题/现象**：自制底板担心使用百兆网后无法使用Wi-Fi。
@@ -85,6 +87,14 @@ tags: [FAE, ESP32-P4, Module, UART, 认证, 天线, 量产]
   🔍 原问答多轮图纸与接线分析；自制底板尚未枚举成功或完成烧录验证。 来源：2026-11-19《确认烧录口 GPIO 引脚》。
   ⚠️ 新案例尚缺复位后日志、完整烧录报错和焊盘测量；未确认恢复。
 - **来源与资料**：2026-11-25《排查 ESP32-P4 模块烧录失败》；[模组焊盘图](https://www.waveshare.com/w/upload/8/8e/900px-ESP32-P4-Module-details-5.jpg)；[V1.1原理图](https://files.waveshare.com/wiki/ESP32-P4-Module/ESP32-P4-Module-datasheet.pdf)；[下载指南](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32p4/hardware-development-esp32p4.html#download-guidelines)。
+
+### 32MB-U 的 C6 有 8MB Flash，为何固件按 4MB 配置
+- **客户问题/现象**：客户截图称C6只有4MB，并问分区是否自行定义、能否改8MB。
+- **涉及产品/型号**：ESP32-P4-Module-32MB-U，C6 ESP-Hosted0.0.6从机工程。
+- **根因**：按原问答所查该版资料，C6H8对应C6FH8封装内8MB Flash；型号32MB指P4侧NOR Flash。硬件容量、工程Flash Size和分区布局是三件事。
+- **回复内容（解决方法）**：所给0.0.6快照的slave/sdkconfig.defaults配置4MB，sdkconfig.defaults.esp32c6启用自定义partitions.esp32c6.csv；ota_0/ota_1各1536KiB，结束地址0x310000。可在C6工程改Flash Size为8MB并按需调整分区，再重编译配套C6固件；不是改P4工程。不能只改容量标签就扩展OTA分区，也不能把这份源码布局当客户当前出厂镜像；先按实物料号、Flash识别及只读导出的分区确认。保持主从协议和恢复方案兼容。
+- **相关报错/日志**：🔍 2026-11-30截图问答（聊天01a22bc0-d3a2-7fe1-869e-f76b141b0bea）；本次静态复核三个配置文件，未读取客户C6或重刷。该8MB说明仅按所查32MB-U版资料，不外推所有C6模组。
+- **来源与资料**：[模组原理图](https://files.waveshare.com/wiki/ESP32-P4-Module/ESP32-P4-Module-datasheet.pdf)；[C6数据手册](https://documentation.espressif.com/esp32-c6_datasheet_en.pdf)；[IDF分区表](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c6/api-guides/partition-tables.html)；[[FAE/资源/资料/ESP32-P4-Module/ESP32-P4-Module-C6-Hosted006分区配置-2026-12-01.txt|本地配置快照摘录]]。
 
 ## 其他问题
 

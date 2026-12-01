@@ -96,6 +96,14 @@ tags: [FAE, ESP32-P4, OTA, ESP32-C6, 固件, 视频]
 - **回复内容（解决方法）**：原问答按[硬件资料](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-X)确认无板载RS485收发器，Modbus RTU需外接3.3V逻辑兼容UART-RS485模块并适配方向/协议；Modbus TCP可通过板载Wi-Fi开发，参考[乐鑫Modbus文档](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32p4/api-reference/protocols/modbus.html)。原核查的官方板级列表未提供专用Modbus例程，不当作所有未来版本均无；主从角色、寄存器表、数据格式与目标PLC/仪表需客户联调。
 - **相关报错/日志**：🔍 能力/开发路径说明，无客户设备Modbus联调实测。来源：2026-11-04《确认是否支持 Modbus 通信》，本次逐条读取原聊天；资料/源码分析与实机结果分开记录。
 
+### 如何作为 Tessera 的 Home Assistant 触控面板
+- **客户问题/现象**：客户询问P4-10.1部署Tessera，并追问Home Assistant装在哪里。
+- **涉及产品/型号**：ESP32-P4-WIFI6-Touch-LCD-10.1，第三方Tessera/ESPHome。
+- **根因**：HA和Screen Manager运行于电脑、树莓派或服务器，P4刷面板固件；不是在P4安装HA OS。芯片修订与第三方板型配置必须匹配。
+- **回复内容（解决方法）**：先在HA OS安装Tessera Screen Manager并添加项目仓库；HA Container走其Docker说明。Windows可用桥接网络的HA OS虚拟机作主机，再以实际IP:8123初始化。P4从USB TO UART读取revision，在New screen选择匹配板型并配置2.4GHz网络。原问答区分v1.3实验性配置和v3板型；本次网页/Raw缓存存在不同快照，不把具体菜单、稳定状态或仅改一项YAML当所有版本通用。USB接HA主机可用其本机安装；接电脑按HTTPS/WebSerial能力或构建下载后经ESPHome Web刷入。联网后用Save & send验证实体联动。
+- **相关报错/日志**：🔍 2026-11-27《指导 P4-10.1 部署 Tessera》；第三方项目资料/开发路径，原答引用上游单台v3.2验证，不是用户样品已通过。未安装HA、构建、烧录或测试本板。
+- **来源与资料**：[微雪产品资料](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-X)；[Tessera安装](https://tessera-maxgramser.on-forge.com/docs/install)；[准确板型和修订说明](https://github.com/MaxGramser/homeassistant_espscreen/blob/main/docs/WAVESHARE101.md)；[HA Windows安装](https://www.home-assistant.io/installation/windows/)；[ESPHome Web](https://web.esphome.io/)。
+
 ## 其他问题
 
 ### Type-C 与 5V 端子分别供电时 PWR 灯均不亮

@@ -47,6 +47,14 @@ tags: [FAE, ESP32-P4, Ethernet, UART, 供电, 烧录]
 - **回复内容（解决方法）**：按[该板图纸](https://files.waveshare.com/wiki/ESP32-P4-ETH/ESP32-P4-ETH-datasheet.pdf)：TXD0/1=GPIO34/35、TXEN49；RXD0/1=GPIO29/30、CRS_DV28；REF_CLK50、MDC31、MDIO52、PHY_RESET51。IP101GRI由25MHz基准产生50MHz参考并送P4及PHY的RMII时钟输入。MDC/MDIO用于PHY管理，实际数据走RMII；不能用TTL UART模块或串口驱动替代。数字为P4 GPIO，按准确板次核对，不套用其他ETH底板。
 - **相关报错/日志**：🔍 原问答按图纸核对10/100Mbps链路结构，无本次网口通信测试。来源：2026-11-03《查找 ESP32-P4-ETH 以太网连接方式》，本次逐条读取原聊天；资料/源码分析与实机结果分开记录。
 
+### 需要三路 CAN 时可否直接接收发器，P1 怎样选脚
+- **客户问题/现象**：客户需要三路CAN，问是否还要USB/串口转换器。
+- **涉及产品/型号**：ESP32-P4-ETH，原问答所查Rev1.1图纸，P1排针。
+- **根因**：P4内置3个TWAI控制器，本板未带CAN收发器；每路需独立物理收发器，不需要再加CAN控制器。
+- **回复内容（解决方法）**：候选TX/RX：①GPIO16/P1-6与GPIO17/P1-5；②GPIO18/P1-4与GPIO19/P1-2；③GPIO20/P1-35与GPIO21/P1-34。每组接一只3.3V逻辑收发器，如SN65HVD230；CANH/CANL在收发器总线侧，非隔离模块共地。每条总线仅在两个物理端点各装120Ω，计入模块已有终端。IDF创建3个TWAI实例，填GPIO号并分别配置波特率；核对其他外设/应用占用。只支持经典CAN，不支持CAN FD。
+- **相关报错/日志**：🔍 2026-11-30《确认 ESP32-P4-ETH 三路 CAN 接法》两轮；图纸分配，未三路并发收发。
+- **来源与资料**：[P4 TWAI](https://docs.espressif.com/projects/esp-idf/zh_CN/v6.0.2/esp32p4/api-reference/peripherals/twai.html)；[[FAE/资源/资料/ESP32-P4-ETH/ESP32-P4-ETH-原理图-2026-11-27.pdf|已归档官方原理图第1页P1]]；[收发器手册](https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf)。
+
 ## 其他问题
 
 ### 共地开关冲击时为什么可能总损坏 CH343P

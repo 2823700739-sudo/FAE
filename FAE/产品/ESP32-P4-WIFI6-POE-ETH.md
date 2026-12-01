@@ -47,6 +47,22 @@ tags: [FAE, ESP32-P4, ESP32-C6, BLE, ESP-Hosted]
 - **回复内容（解决方法）**：原答默认不能按树莓派方式SSH登录。日志/调试通常用USB串口；远程业务可自行开发HTTP/MQTT等。确需SSH时需选型移植SSH服务并实现认证/命令处理，未找到本型号出厂成品SSH方案，不把网络可达当服务已存在。
 - **相关报错/日志**：🔍 默认固件/开发范围说明，未移植SSH或做远程登录验证。来源：2026-11-06《确认 ESP32-P4 是否支持 SSH》，本次完整读取原问答；除另注外未实板复测。
 
+### 网口 PoE 能否接 12V，802.3af 的电压范围如何理解
+- **客户问题/现象**：客户询问802.3af电压及本板能否使用12V PoE。
+- **涉及产品/型号**：ESP32-P4-WIFI6-POE-ETH，SKU32832。
+- **根因**：标准PoE与被动12V注入不同；PSE输出与PD受电输入范围也不同。
+- **回复内容（解决方法）**：本型号按标准48V PoE交换机/注入器使用，不把12V被动PoE接到网口期待正常受电。802.3af常见标称48V，PSE正常输出44～57V、PD为计入线损的37～57V；这是标准范围，不能替代板级各电源接口额定。只有12V电源时先用匹配降压模块输出稳定5V，再接本板5V端子，网口仍用于联网。
+- **相关报错/日志**：🔍 2026-12-01《查询802.3af供电电压》两轮；无12V注入或5V带载测试。
+- **来源与资料**：[本型号资料](https://docs.waveshare.net/ESP32-P4-WIFI6-POE-ETH/)；[TI PoE标准电压表](https://www.ti.com/document-viewer/lit/html/SSZT530/GUID-C380D019-4CB4-409D-8526-06DF8E0F00BF)。
+
+### 与 WIFI6-DEV-KIT-C 套装有什么主要区别
+- **客户问题/现象**：比较DEV-KIT-C与POE-ETH基础款的配置与选型。
+- **涉及产品/型号**：ESP32-P4-WIFI6-DEV-KIT-C、ESP32-P4-WIFI6-POE-ETH基础款。
+- **根因**：C后缀在此是具体套装，不代表所有C产品同硬件；板级差异与随附屏/相机需分开。
+- **回复内容（解决方法）**：原问答所查DEV-KIT-C随10.1寸DSI触摸屏、OV5647和喇叭，PoE需另配扩展；POE-ETH基础款集成PoE，屏/相机另选。两者都有P4+C6、百兆网口及CSI/DSI。所查DEV-KIT为16MB Flash/32MB PSRAM、两个Type-C并有耳机口；POE-ETH为32MB/32MB、一个UART Type-C，原生USB在Type-A，配外置天线。大屏开发套装与现场单网线供电按需求选择；采购按当时SKU清单、板次核对，不当作永久装箱保证。
+- **相关报错/日志**：🔍 2026-11-30《查找两款 ESP32-P4 开发板区别》；资料选型，无兼容互刷或性能实测。
+- **来源与资料**：[DEV-KIT资料](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/)；[POE-ETH资料](https://docs.waveshare.net/ESP32-P4-WIFI6-POE-ETH/)；[DEV-KIT-C清单](https://www.waveshare.net/shop/ESP32-P4-WIFI6-DEV-KIT-C.htm)。
+
 ## 其他问题
 
 ### C6 Hosted 声明支持 BLE HCI，但蓝牙控制器初始化无确认

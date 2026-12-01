@@ -1,0 +1,21 @@
+来源：本地esp_hosted-0.0.6/esp_hosted/slave快照，2026-12-01静态读取。
+只摘录Flash及分区字段，未读取客户实物或确认其出厂镜像等同此源码。
+
+sdkconfig.defaults:
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_TWO_OTA=y
+
+sdkconfig.defaults.esp32c6（目标专用配置覆盖）：
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.esp32c6.csv"
+
+partitions.esp32c6.csv:
+# Name, Type, SubType, Offset, Size, Flags
+nvs,data,nvs,0x9000,16K,
+otadata,data,ota,0xd000,8K,
+phy_init,data,phy,0xf000,4K,
+ota_0,app,ota_0,0x10000,1536K,
+ota_1,app,ota_1,0x190000,1536K,
+
+两个OTA槽各0x180000字节（1.5MiB），最后结束地址0x310000。
+硬件Flash容量、固件Flash Size与分区空间应分开确认；最终配置以生成的sdkconfig为准。

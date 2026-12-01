@@ -75,3 +75,11 @@ tags: [FAE, ESP32-P4, 以太网, 结构尺寸]
 - **根因**：芯片普通I2C可经Matrix映射45，但本板该脚连TF高边P-MOS栅极和10k下拉；45是卡电源开关，不是数据/时钟/检测线。开漏上拉受下拉及栅极负载影响，VO4域供电也需核对。
 - **回复内容（解决方法）**：原图45低导通供卡、高接近电源时关断；I2C跳变会干扰卡供电，拔卡不去掉MOS/下拉。优先选真正空闲GPIO；必须用45时先按板次处理栅极/下拉连接，再核对上拉、IO域和波形，不给未验证的通用拆阻指令。截图下拉标R7，PDF对应R27，不能混号；若3.3V经4.7k上拉与10k下拉并存，静态约2.24V仅为算例、非实测。此组IO接VO4，不能只改I2C编号就认为电平正确。[I2C说明](https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32p4/api-reference/peripherals/i2c.html)。
 - **相关报错/日志**：⚠️ 来源：2026-11-17《排查 GPIO45 的 I2C 与 TF 卡功能》所附PDF第3页/截图分析，缺空闲电压/波形，未确认哪项主导或改线后恢复。
+
+### C5版与C6版相比，哪款视频推流更稳定
+- **客户问题/现象**：客户怀疑NANO C6比NANO-WIFI6-DB C5更稳。
+- **涉及产品/型号**：ESP32-P4-NANO、ESP32-P4-NANO-WIFI6-DB。
+- **根因**：无同条件长时间对照，不能按无线芯片代际判断整机稳定性；采集/编码在P4，无线链路才涉及C5/C6。
+- **回复内容（解决方法）**：固定点位先用两板百兆以太网跑采集/编码/发送基准；无线场景C6为2.4GHz，C5另有5GHz选择，按现场覆盖、拥塞和目标码率测掉帧/重连。HTTP/MJPEG示例可做起点，H.264/RTSP按最终分辨率、帧率和码率验收；已有C5板可先用它开发。过去普通WIFI6-DB的Wi-Fi+SD自定义工程0x107，不是NANO-DB同型号，也不证明C5视频不稳。
+- **相关报错/日志**：🔍 2026-11-30《比较两款 P4 Nano 视频流稳定性》；无同条件推流/可靠性实测。
+- **来源与资料**：[NANO资料](https://docs.waveshare.net/ESP32-P4-NANO/)；[NANO-DB资料](https://docs.waveshare.net/ESP32-P4-NANO-WIFI6-DB/)；[C6视频示例](https://github.com/waveshareteam/ESP32-P4-Platform/tree/main/examples/esp-idf/17_simple_video_server)；[C5视频示例](https://github.com/waveshareteam/ESP32-P4-NANO-WIFI6-DB/tree/main/examples/esp_idf/09_simple_video_server)。
