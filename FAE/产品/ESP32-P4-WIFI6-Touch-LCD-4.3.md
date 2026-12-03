@@ -211,3 +211,11 @@ tags: [FAE, ESP32-P4, RTC, 供电, SDMMC]
 - **根因**：0x109为CRC校验错误，后续0x107为超时；可能涉及供电、信号/时序、卡座或卡状态，尚不能确定Q1、R105或软件为根因。
 - **回复内容（解决方法）**：同板同卡、本地生成数据连续写入，4KiB一块写32MiB临时文件，flush/close后重新打开完整校验，20MHz和10MHz各3轮，仅改时钟。若降频改善重点查时序裕量；两档均失败，故障卡换正常板、故障板换正常卡交叉测试；本地通过而OneOS失败，回到下载/后台负载场景。抓首次0x109前卡座VDD、Q1输入和栅极；VDD稳定再查VO4与CLK/CMD/DAT0～3，并确认软复位是否真正断卡电。本地测试工程[03_sdmmc](C:/Users/admin/Desktop/03_sdmmc/03_sdmmc/README_CN.md)按IDF5.5.5编写，Slot0、4-bit，默认Rev3.x；仅写自身SDTEST.TMP、关闭自动格式化。执行测试前确认临时文件名不冲突；刷测会替换现有主控固件。
 - **相关报错/日志**：⚠️ 本地测试仅静态检查，未编译/烧录/上板；预期日志SD large-file test PASSED: 3/3 rounds，不是已取得的测试结果。 来源：2026-11-23《排查R105未焊的影响》。
+
+### 长按POWER关机后主电池仍掉电，RTC或扩展口是否继续耗电
+- **客户问题/现象**：关机后电量下降，追问RTC和GPIO扩展是否导致掉电。
+- **涉及产品/型号**：ESP32-P4-WIFI6-Touch-LCD-4.3，主BAT电池、RTC备用电池与40Pin。
+- **根因**：POWER关机、熄屏与Deep-sleep不同。原问答图纸中Q6切下游Core_5V，上游升压/按键/充电支路仍接主电池；40Pin的5V接开关上游VCC_5V，3V3在下游。
+- **回复内容（解决方法）**：先拔两路USB和外设，只留主电池，长按POWER约2秒确认PWR灯熄灭；测1/3脚5V及2/18脚3V3相对5脚GND，再在电池线上串联测关机电流。接着/拔掉扩展板做对照：5V外设可能继续耗电，外设信号还高时也可能反供已关机电路；空排座本身不是外设负载。若3V3仍约3.3V查主电源未切；已近0V但电流高，查上游静态负载并与同板次好板比较。主BAT不直接接RTC域ESP_VBAT，不能先归咎RTC；备用电池本身则关机后仍可能保时。排除电量估算/电池自放电。5mA×24h=120mAh仅换算示例，不是本板实测或正常关机规格。
+- **相关报错/日志**：⚠️ 无整机关机电流公开保证或客户测量，尚不能判断掉电是否正常、故障原因或RTC责任。 来源：2026-12-03《排查关机后电池持续掉电》。
+- **来源与资料**：[原答图纸第1页](https://www.waveshare.net/w/upload/b/b8/ESP32-P4-WIFI6-Touch-LCD-4.3-schematic.pdf)；[引脚说明](https://docs.waveshare.net/ESP32-P4-WIFI6-Touch-LCD-4.3/#引脚定义)；[P4睡眠模式](https://docs.espressif.com/projects/esp-idf/en/stable/esp32p4/api-reference/system/sleep_modes.html)。

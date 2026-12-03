@@ -17,7 +17,9 @@ tags: [FAE, ESP32-P4, 摄像头, ESP32-C6, USB, UART]
 - **涉及产品/型号**：ESP32-P4-Module-DEV-KIT、H2。
 - **根因**：H2原生USB1.1 Type-C接GPIO24/25；H1经CH343P只是UART。
 - **回复内容（解决方法）**：接H2数据口并安装USB-JTAG驱动，使用IDF配套OpenOCD：openocd -f board/esp32p4-builtin.cfg。ELF应与已烧固件一致；正常出厂配置无需写eFuse。若应用占用USB/休眠或安全配置禁用，另查具体状态。
+  2026-12-03增量补充：板已独立供电、另从P6接USB Serial/JTAG时，可仅接D+、D−、GND：所给图为D+=GPIO25/P6-27、D−=GPIO24/P6-28、GND=P6-29，USB VBUS(+5V)单独悬空绝缘。GND不能随VBUS一起断开，D±不是TTL TX/RX。板载H2已接同对数据线，通常优先直接用H2，不将两条USB Host同时并接。此处仅指自制数据转接且板已供电；板当Host给外设供电时，Type-A的VBUS仍要按设计工作。
 - **相关报错/日志**：🔍 2026-10-30原理图核对，未实板调试。[官方USB-JTAG](https://docs.espressif.com/projects/esp-idf/en/stable/esp32p4/api-guides/jtag-debugging/configure-builtin-jtag.html)。
+- **来源与资料**：2026-12-02《确认 USB 供电线和地线接法》；[指定图纸第1页P6/H2](https://www.waveshare.net/w/upload/a/a9/ESP32-P4-Module-DEV-KIT.pdf)；[[FAE/资源/图片/ESP32-P4-Module-DEV-KIT/ESP32-P4-Module-DEV-KIT-P6针序-2026-12-03.png|针序局部]]；[USB Serial/JTAG](https://docs.espressif.com/projects/esp-idf/en/stable/esp32p4/api-guides/usb-serial-jtag-console.html)。
 
 ### USB-A Host 与原生 Type-C Device 能否同时运行
 - **客户问题/现象**：希望同时使用Host与Device，追问能否都接USB-A。
@@ -250,8 +252,10 @@ tags: [FAE, ESP32-P4, 摄像头, ESP32-C6, USB, UART]
 - **涉及产品/型号**：ESP32-P4-Module-DEV-KIT、P4 TWAI、ESP-IDF5.5。
 - **根因**：芯片有3个经典CAN/TWAI控制器，但本板没有CAN收发器；GPIO Matrix可分配信号不代表板上所有GPIO都可用。
 - **回复内容（解决方法）**：最多评估3路独立经典CAN，每路2个空闲GPIO加1个匹配3.3V逻辑的收发器。图纸候选为TX/RX：①GPIO4/P6-17与GPIO5/P6-15；②GPIO20/P6-14与GPIO21/P6-12；③GPIO22/P6-11与GPIO23/P6-8。以SN65HVD230模块为例，P6-18为3.3V、P6-19为GND；TX/RX接模块逻辑侧，CANH/CANL只能从收发器总线侧接出。IDF5.5的io_cfg.tx/rx填GPIO编号而非排针物理号。核对用户程序、启动脚、USB/串口/I2C及ADC/电机等占用；这些候选与本页TB6612及ADC方案不能同时无冲突使用。P4 TWAI不支持CAN FD。
+  2026-12-03增量补充：新问答确认本板没有USB-CAN芯片或CAN收发器；U1 CH343P是USB转串口、U14 CH334F是HUB。图示USB转RS485/RS422/TTL转换器不能直接替代USB-CAN，RS485 A/B与CANH/CANL不能直接对接。P4本机走TWAI+CAN收发器；电脑走USB-CAN。后续RS485方向及P6纠正见新条目，不重复新建CAN能力问答。
 - **相关报错/日志**：🔍 来源问答：2026-11-26《确认 ESP32-P4-Module-DEV-KIT 的 CAN 支持》，3轮完整读取；P6针号已核对，未做单路或三路并行收发测试。
 - **来源与资料**：[官方引脚定义](https://docs.waveshare.net/ESP32-P4-Module-DEV-KIT/#引脚定义)；[[FAE/资源/资料/ESP32-P4-Module-DEV-KIT/ESP32-P4-Module-DEV-KIT-原理图-2026-11-27.pdf|原理图第1页P6]]；[IDF5.5 TWAI](https://docs.espressif.com/projects/esp-idf/zh_CN/release-v5.5/esp32p4/api-reference/peripherals/twai.html)；[TI SN65HVD230](https://www.ti.com/product/SN65HVD230)。
+  本批来源：2026-12-02《确认开发板是否带 USB-CAN 芯片》；[本板原理图](https://files.waveshare.com/wiki/ESP32-P4-Module-DEV-KIT/ESP32-P4-Module-DEV-KIT.pdf)；[[ESP32-P4-Module-DEV-KIT#怎样用排针扩展RS485，USB转485与CAN转换器能否混用|RS485接法]]。
 
 ### 能接多大分辨率的屏，1080p是否意味着60Hz已适配
 - **客户问题/现象**：询问最高显示分辨率及1080p规格出处。
@@ -260,6 +264,22 @@ tags: [FAE, ESP32-P4, 摄像头, ESP32-C6, USB, UART]
 - **回复内容（解决方法）**：原问答所查常规8寸/10.1寸已适配屏为800×1280，另列8.8寸480×1920长条屏；不是可任意接所有同分辨率面板。乐鑫产品页称可支持1080p显示/录像，1920×1080为对应标准分辨率，但该句未给显示刷新率。接第三方面板需核对2-lane、针序、供电、初始化及链路带宽；60Hz不能由1080p或编码30fps推导。按所用BSP支持列表和具体屏幕验证。
 - **相关报错/日志**：🔍 2026-11-27《查询屏幕分辨率支持》两轮；资料支持范围，无1080p屏或60Hz上板测试。
 - **来源与资料**：[本板FAQ适配入口](https://docs.waveshare.net/ESP32-P4-Module-DEV-KIT/FAQ/)；[BSP屏幕列表](https://github.com/waveshareteam/Waveshare-ESP32-components/tree/master/bsp/esp32_p4_platform)；[乐鑫P4产品页](https://www.espressif.com/zh-hans/products/socs/esp32-p4)；[DSI指南](https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/mipi_dsi_lcd.html)。
+
+### 独立5V供电后HUB口能否同时供电，四口电流如何分配
+- **客户问题/现象**：客户用5V端子给板供电，问2～4号USB-A电源及多设备供电。
+- **涉及产品/型号**：ESP32-P4-Module-DEV-KIT，U6 DIO7003HCST5。
+- **根因**：四个USB-A的VBUS_OUT共用U6电源开关；数据跳线与VBUS供电不是同一个开关概念。
+- **回复内容（解决方法）**：供电和开关使能条件满足时，多个低功耗设备可评估共同使用，电流按四口总和计算。U6确切料号DIO7003HCST5在厂商手册表中推荐连续电流1A，这是开关的合计选型预算，不是每口1A、整板实测或任意线材带载保证。须计入无源HUB本身、外设和压降/余量；高负载用有独立电源的HUB。2～4号数据通路按该Module板FAQ选DEVICE并启用Host HUB支持，不与普通DEV-KIT不同Rev规则混用。
+- **相关报错/日志**：🔍 本次图纸与U6厂商表复核，未测端口负载、过流阈值、温升或同时枚举。 来源：2026-12-03《查看 ESP32-P4 开发套件原理图》。
+- **来源与资料**：[指定官方图纸](https://www.waveshare.net/w/upload/a/a9/ESP32-P4-Module-DEV-KIT.pdf)；[U6手册第2页选型表](https://www.dioo.com/uploads/product/20210527/39809ef9c4aeae798493447426d5dd7c.pdf)；[[FAE/资源/资料/ESP32-P4-Module-DEV-KIT/DIO7003-电源开关手册-2026-12-03.pdf|厂商资料快照]]；[Module版USB FAQ](https://docs.waveshare.net/ESP32-P4-Module-DEV-KIT/FAQ/)。
+
+### 怎样用排针扩展RS485，USB转485与CAN转换器能否混用
+- **客户问题/现象**：客户依次询问USB转CAN、图示USB转485/422/TTL转换器及本板可配RS485的口。
+- **涉及产品/型号**：ESP32-P4-Module-DEV-KIT，P6、UART与外置收发器。
+- **根因**：板载CH343P是USB-UART，CH334F是HUB；RS485与CAN的物理层/协议不同，USB转485设备不能直接转CAN。UART信号也需RS485收发器才能接A/B。
+- **回复内容（解决方法）**：建议空闲UART1 TX=GPIO4/P6-17→DI，RX=GPIO5/P6-15←RO，GND如P6-19；收发器需兼容3.3V逻辑。手动方向可另选GPIO20/P6-14（确认未占用）作RTS接DE与/RE，用UART_MODE_RS485_HALF_DUPLEX；自动方向模块按其规格省方向脚。原答将GPIO5写成P6-13、GPIO6写成P6-14不符本次所给图：13为GND，GPIO6实际16且在Module架构连C6唤醒，应避免直接作空闲RTS。若接USB-485到1号Host口，另需Host/CH340等匹配驱动；电脑用转换器和板端直接UART用收发器是两条路径。
+- **相关报错/日志**：🔍 本次核对指定P6图纠正脚号并加共享限制，未做RS485收发或USB转换器适配。 来源：2026-12-02《确认开发板是否带 USB-CAN 芯片》。
+- **来源与资料**：[本次图纸第1页](https://www.waveshare.net/w/upload/a/a9/ESP32-P4-Module-DEV-KIT.pdf)；![[FAE/资源/图片/ESP32-P4-Module-DEV-KIT/ESP32-P4-Module-DEV-KIT-P6针序-2026-12-03.png]]；[UART RS485模式](https://docs.espressif.com/projects/esp-idf/en/stable/esp32p4/api-reference/peripherals/uart.html#overview-of-rs485-specific-communication-options)；[[ESP32-P4-Module#板载 C6 通过哪些引脚向 P4 传输 Wi-Fi 与蓝牙|GPIO6唤醒用途]]。
 
 ## 其他问题
 

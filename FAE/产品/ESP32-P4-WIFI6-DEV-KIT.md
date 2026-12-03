@@ -199,6 +199,14 @@ tags: [FAE, ESP32-P4, USB, 音频, 烧录]
 - **相关报错/日志**：🔍 2026-11-27《查询充电协议及 PD 支持》首轮；图纸判断，无具体充电器/RTC充电实测。
 - **来源与资料**：[本板原理图](https://files.waveshare.net/wiki/ESP32-P4-WIFI6-DEV-KIT/ESP32-P4-WIFI6-DEV-KIT.pdf)；[硬件说明](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/)。
 
+### 板载接口能直连几块屏，双屏是否需要扩展
+- **客户问题/现象**：询问可连接屏幕数量。
+- **涉及产品/型号**：ESP32-P4-WIFI6-DEV-KIT。
+- **根因**：板上只有一路2-lane MIPI-DSI接口；可选多种兼容尺寸不等于同时连接多块DSI屏。
+- **回复内容（解决方法）**：板载接口直连一块适配的DSI屏。双屏可作为自研方案评估DSI主屏+40Pin外接SPI小屏，另核对空闲GPIO、供电、显示驱动、缓冲与任务调度；不能用被动一分二排线得到两路独立DSI，也不保证现有出厂固件支持双屏。
+- **相关报错/日志**：🔍 无双屏组合上板测试。 来源：2026-12-03《查询 ESP32-P4-WIFI6-DEV-KIT 屏幕数量》。
+- **来源与资料**：[板卡资料](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/)；[乐鑫SPI LCD驱动](https://docs.espressif.com/projects/esp-idf/en/stable/esp32p4/api-reference/peripherals/lcd/spi_lcd.html)。
+
 ## 其他问题
 
 ### 语音播报时能否按键、唤醒词或直接插话打断
@@ -229,7 +237,9 @@ tags: [FAE, ESP32-P4, USB, 音频, 烧录]
 - **涉及产品/型号**：ESP32-P4-WIFI6-DEV-KIT。
 - **根因**：CH343 对应 `USB_TO_UART`；原生 USB-JTAG 应从 `USB1` 枚举，两者不是同一路。
 - **回复内容（解决方法）**：只接 `USB1`，换已验证的数据线；按住 BOOT、短按 RST 后松开 BOOT，再查 `USB\\VID_303A*`。无枚举则排查线材、USB 口和 D+/D-；有黄色感叹号则安装 Espressif 驱动；仅 CDC 无 JTAG 时检查 `DIS_USB_JTAG` eFuse。正常固件占用 GPIO24/25、关闭 USB Serial/JTAG 或进入休眠，也会使设备消失。
+  2026-12-03增量补充：Rev1.2图纸H2（USB）为GPIO24/25内置USB Serial/JTAG，H1（USB TO UART）经CH343P。正常默认配置接H2数据线，用IDF配套openocd -f board/esp32p4-builtin.cfg；识别tap0/tap1才算调试链路建立，当前仅图纸核对未运行。外接四线候选P6：TCK GPIO2/22、TDI GPIO3/20、TMS GPIO4/17、TDO GPIO5/15、GND26、VTref需时接3V3/18；按实物版次和路由配置复核。外接路由可能涉及不可逆eFuse，不能把写eFuse当日常必需首步；优先H2无需额外仿真器。
 - **相关报错/日志**：`Get-PnpDevice -PresentOnly | Where-Object InstanceId -like 'USB\\VID_303A*'`。
+- **来源与资料**：2026-12-02《查询 ESP32-P4-WIFI6-DEV-KIT JTAG接线》；[Rev1.2原理图](https://files.waveshare.net/wiki/ESP32-P4-WIFI6-DEV-KIT/ESP32-P4-WIFI6-DEV-KIT.pdf)；[内置JTAG](https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32p4/api-guides/jtag-debugging/configure-builtin-jtag.html)；[外接JTAG路由](https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32p4/api-guides/jtag-debugging/configure-other-jtag.html)。
 
 ### 每次复位都进入 ROM 下载模式
 - **客户问题/现象**：板子没有正常启动日志，复位后一直停在下载模式。

@@ -83,3 +83,19 @@ tags: [FAE, ESP32-P4, 以太网, 结构尺寸]
 - **回复内容（解决方法）**：固定点位先用两板百兆以太网跑采集/编码/发送基准；无线场景C6为2.4GHz，C5另有5GHz选择，按现场覆盖、拥塞和目标码率测掉帧/重连。HTTP/MJPEG示例可做起点，H.264/RTSP按最终分辨率、帧率和码率验收；已有C5板可先用它开发。过去普通WIFI6-DB的Wi-Fi+SD自定义工程0x107，不是NANO-DB同型号，也不证明C5视频不稳。
 - **相关报错/日志**：🔍 2026-11-30《比较两款 P4 Nano 视频流稳定性》；无同条件推流/可靠性实测。
 - **来源与资料**：[NANO资料](https://docs.waveshare.net/ESP32-P4-NANO/)；[NANO-DB资料](https://docs.waveshare.net/ESP32-P4-NANO-WIFI6-DB/)；[C6视频示例](https://github.com/waveshareteam/ESP32-P4-Platform/tree/main/examples/esp-idf/17_simple_video_server)；[C5视频示例](https://github.com/waveshareteam/ESP32-P4-NANO-WIFI6-DB/tree/main/examples/esp_idf/09_simple_video_server)。
+
+### 单麦方案是否支持软件AEC，能否边播边说打断
+- **客户问题/现象**：客户认为板子不支持AEC/语音打断，并问AEC实现条件。
+- **涉及产品/型号**：ESP32-P4-NANO-WIFI6-DB，ES8311、NS4150B，ESP-SR。
+- **根因**：板载单麦接ES8311，图中没有独立扬声器模拟回采；软件可用P4播放PCM作参考，AEC能力与固件已实现插话是两回事。
+- **回复内容（解决方法）**：最低信号条件是持续麦克风PCM+对应播放参考，同时录放且稳定对齐；参考宜在混音/数字音量后取，处理时延和时钟漂移并避免削顶/功放失真。使用所查ESP-SR AFE时按16kHz、16-bit有符号PCM与MR等通道布局、实际帧长送入，不把该AFE格式外推所有独立AEC接口。语音打断还需播报时持续录音、VAD/唤醒词及停止播报/服务端逻辑。05_I2SCodec只有录放/回环演示，不证明当前小智版本已支持；先索取固件名和版本，目标音量下测回声及双讲效果。
+- **相关报错/日志**：🔍 本次确认图纸音频链路与GPIO11录音输出；没有实现AEC、打断或音质实测。 来源：2026-12-02《确认 P4-NANO-DB 的 AEC 支持》；2026-12-02《梳理 AEC 实现条件》。
+- **来源与资料**：[乐鑫P4 AEC](https://docs.espressif.com/projects/esp-sr/en/latest/esp32p4/acoustic_echo_cancellation/README.html)；[AFE格式](https://docs.espressif.com/projects/esp-sr/en/latest/esp32p4/audio_front_end/README.html)；[官方音频示例](https://github.com/waveshareteam/ESP32-P4-NANO-WIFI6-DB#-esp-idf-examples)；[[FAE/资源/资料/ESP32-P4-NANO-WIFI6-DB/ESP32-P4-NANO-WIFI6-DB-原理图快照-2026-12-03.pdf|客户所给官方图纸第3页]]。
+
+### 外置音频模块是否要拆板载MIC，I2S与I2C怎样避免冲突
+- **客户问题/现象**：客户要接外置音频，追问物理隔离、功放关断及I2C地址。
+- **涉及产品/型号**：ESP32-P4-NANO-WIFI6-DB，U10 ES8311、U12 NS4150B。
+- **根因**：停用驱动不会让仍焊在板上的I2C器件失去地址，也不会将输出脚变成可安全并接；ES8311是Codec，实际功放为NS4150B。
+- **回复内容（解决方法）**：外接I2S模块优先用空闲GPIO和匹配固件，板载可保留；模块DOUT不要并到板载ES8311输出GPIO11。若需共用GPIO7/8的I2C，核对全部7位地址、电平和上拉；板载ES8311为0x18，同地址改地址或用另一控制器/空闲GPIO20/21，不能只停用软件。仅换模拟麦时原图可拆L5隔离MIC信号，从Codec侧接入并匹配幅度/偏置；差分方案还需核对L6及负端原有接地网络，不能默认拆两电阻即可完整适配任意模块。关闭板载功放可GPIO53置低；硬件持久关断可评估拆R71，由R74下拉CTRL，外置功放独立接喇叭，H4是BTL功率输出不是普通音频输入。先给外置模块型号再决定电路。
+- **相关报错/日志**：🔍 本次查看第3页Codec/MIC/PA连接，L6与MIC_N接地等仍需按具体改装评审；无飞线/拆件或外置模块实测。 来源：2026-12-02《确认 P4-NANO-DB 的 AEC 支持》。
+- **来源与资料**：[本板引脚/地址资料](https://docs.waveshare.net/ESP32-P4-NANO-WIFI6-DB/)；[[FAE/资源/资料/ESP32-P4-NANO-WIFI6-DB/ESP32-P4-NANO-WIFI6-DB-原理图快照-2026-12-03.pdf|第3页图纸]]；![[FAE/资源/图片/ESP32-P4-NANO-WIFI6-DB/ESP32-P4-NANO-WIFI6-DB-音频链路-2026-12-03.png]]；[I2C驱动](https://docs.espressif.com/projects/esp-idf/en/stable/esp32p4/api-reference/peripherals/i2c.html)。

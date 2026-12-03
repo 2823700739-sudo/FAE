@@ -213,10 +213,12 @@ tags: [FAE, ESP32-P4, ESP-IDF, LVGL, 编译]
 ### 启动到 entry 后反复出现 CHIP_LP_WDT_RESET
 - **客户问题/现象**：ESP32-P4 上电后 ROM 能从 Flash 加载三段数据，但执行到 `entry` 后没有 ESP-IDF bootloader 日志，随后不断以 LP/RTC 看门狗复位。
 - **涉及产品/型号**：ESP32-P4；原ECO6/ECO7截图及后续ESP32-P4-Module-DEV-KIT/IDF5.5.x案例。ROM字符串不直接替代silicon revision。
-- **根因**：ROM 已能读取 Flash 且启动模式为 `SPI_FAST_FLASH_BOOT`，故不是典型下载模式或普通 Brownout。故障发生在二级 bootloader/早期硬件初始化阶段。⚠️ 仅凭日志不能确定根因；优先怀疑旧 bootloader/BSP/ESP-IDF 与较新芯片 revision 不匹配、混用不同构建产物，或 Flash/PSRAM 型号、模式、频率配置不正确。`pmu_param: hp_cali_dbias` 只是最后可见提示，不能直接认定为故障根因。
+- **根因**：ROM 已能读取 Flash 且启动模式为 `SPI_FAST_FLASH_BOOT`，故不是典型下载模式或普通 Brownout。最后可见日志在entry；后续可能处于二级bootloader或应用早期初始化，需进一步定位。⚠️ 仅凭日志不能确定根因；优先怀疑旧 bootloader/BSP/ESP-IDF 与较新芯片 revision 不匹配、混用不同构建产物，或 Flash/PSRAM 型号、模式、频率配置不正确。`pmu_param: hp_cali_dbias` 只是最后可见提示，不能直接认定为故障根因。
 - **回复内容（解决方法）**：先保存完整日志及必要NVS/校准数据，区分冷启动与按EN复位；安全状态允许时重复读取同一区域比哈希，保留间歇故障证据。核对真实revision、IDF补丁及pre-v3配置，再用同次构建的bootloader/分区/应用测试最小hello_world，可用DIO40MHz、关闭PSRAM和详细bootloader日志隔离。需要重新烧录/清理时先处理数据备份，不以升级IDF或关闭WDT代替确诊。若故障跟随板且同固件有时成功，继续查供电/复位/Flash信号和初始化时序；不能从ROM eco2直接套用ECO7兼容性猜测。
   增量补充（2026-10-31整理）：2026-10-27 eco6-20251011日志：ROM日期固定、换固件不会变；entry表示跳到二级bootloader，不等于app_main已运行。先确认循环还是单次、工具真实revision，v3采用适用IDF并关闭pre-v3选项，成套bootloader/分区/应用重编；不能凭ROM字符串单独断定revision或硬件损坏。
+  2026-12-03增量补充：新日志eco7-20260109，POWERON后load三段并entry 0x4ffac2c0，随后LP_WDT复位；监视器COMx/GDB提示不是当前根因。ROM/ECO信息可作v3.2线索，仍核对工具revision。路径里IDF5.5.6和ELF名不证明已烧对应镜像；先保留现场，安全状态允许后用同一匹配构建的bootloader/分区/app复测。现有日志不能定位卡在二级bootloader还是应用早期，也不能凭缺日志证明app从未执行。RTC外部32.768kHz无晶振/未起振可作Internal RC对照项，但公告针对受影响版本；5.5.6满足所述版本要求，不能直接判客户命中旧兼容问题。无客户新烧录/RTC配置结果。
 - **相关报错/日志**：`rst:0x10 (CHIP_LP_WDT_RESET)`、`boot:0xf/0x30f (SPI_FAST_FLASH_BOOT)`、`ESP-ROM:esp32p4-eco6-20251011`、`ESP-ROM:esp32p4-eco7-20260109`、`W (25) pmu_param: hp_cali_dbias`、`entry 0x4ffac2c0/0x4ff29ed0`。
+- **来源与资料**：2026-12-03《排查 ESP32-P4 看门狗复位》；[v3.2兼容公告](https://documentation.espressif.com/AR2026-004_Compatibility_Advisory_for_ESP32-P4_Chip_Revision_v3.2_CN.pdf)；[IDF5.5.6 rev3 bootloader布局](https://github.com/espressif/esp-idf/blob/v5.5.6/components/bootloader/subproject/main/ld/esp32p4/bootloader.rev3.ld)。
 
 ### 10_wifistation 能否检测丢包，如何用电脑热点测试
 - **客户问题/现象**：希望用 P4+C6 的 `10_wifistation` 示例复现客户经路由器观察到的丢包，但现场只有电脑热点，并询问如何判断测试结果。

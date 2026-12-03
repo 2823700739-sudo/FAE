@@ -25,6 +25,14 @@ tags: [FAE, ESP32-S3, LCD, 音频, UART]
 - **回复内容（解决方法）**：可从[乐鑫HID Host示例](https://github.com/espressif/esp-idf/tree/master/examples/peripherals/usb/host/hid)适配键盘采集，另设计键盘5V供电与共地/防反灌，不能靠电池和普通转接头保证运行。按原v2图纸Type-C/4Pin共用D+/D−，不能同时一端电脑Host另一端键盘使同通路承担冲突角色；独立日志/下载接口与实际针序需按实物核对。
 - **相关报错/日志**：🔍 图纸与开发路径判断，未实测键盘枚举/供电；不是即插即用承诺。来源：2026-11-03《确认 USB 键盘兼容性》，本次逐条读取原聊天；资料/源码分析与实机结果分开记录。
 
+### 无线芯片和天线类型是什么，天线增益如何确认
+- **客户问题/现象**：需无线芯片、天线类型和增益等详细资料。
+- **涉及产品/型号**：ESP32-S3-LCD-3.16，V1/V2图纸。
+- **根因**：原答所查为板上直焊ESP32-S3R8 SoC，Wi-Fi/BLE共用默认陶瓷贴片天线；公开资料未列明确天线料号/增益。
+- **回复内容（解决方法）**：支持2.4GHz Wi-Fi b/g/n与Bluetooth5 LE；默认2.4GHz陶瓷贴片天线，预留IPEX1外置接口。V1/V2所查图均需改焊R34处0Ω选择天线路径，不能仅插外置天线就认定已切换。认证材料需对应PCB与实际天线配置的射频报告给出峰值增益，不能猜dBi、套芯片手册或其他板卡报告。
+- **相关报错/日志**：🔍 公开资料/图纸结论，天线增益和准确料号待生产/认证资料确认，无改焊或射频实测。 来源：2026-12-03《查询 ESP32-S3-LCD-3.16 无线信息》。
+- **来源与资料**：[微雪产品页](https://www.waveshare.com/esp32-s3-lcd-3.16.htm)；[V1图纸](https://www.waveshare.net/w/upload/b/b4/ESP32-S3-LCD-3.16-Schematic.pdf)；[V2图纸](https://www.waveshare.net/w/upload/6/6e/ESP32-S3-LCD-3.16-Rev1.1.pdf)；[S3规格](https://documentation.espressif.com/esp32_s3_datasheet_en.pdf)。
+
 ## 其他问题
 
 ### 能看到启动日志但程序无法通过 UART 收发

@@ -22,6 +22,22 @@ tags: [FAE, ESP32, LVGL, Arduino, ESP-IDF]
 - **相关报错/日志**：🔍 2026-11-25《确认 ESP32-C6 蓝牙类型》；芯片协议资料确认，无指定整板/手机的BLE测试。
 - **来源与资料**：[乐鑫C6 BLE概述](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c6/api-guides/ble/overview.html)；[蓝牙能力对照](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c6/api-guides/bt-architecture/overview.html)。
 
+### CH422G 每路IO能否独立控制，方向和模式是否也独立
+- **客户问题/现象**：询问CH422G有哪些IO以及逐脚独立控制能力。
+- **涉及产品/型号**：微雪P4等板卡支持中的CH422G；具体板型未给。
+- **根因**：有8路IO0～7双向IO和4路OC0～3专用输出；逐脚电平控制不等于逐脚方向控制。
+- **回复内容（解决方法）**：IO0～7由IO_OE整组切换输入/输出，输出时可逐位改值；自己写驱动应保留输出影子值，只改目标位再写整个字节，避免覆盖其他外设。OC0～3各自输出值独立，但四路共用推挽/开漏模式。需同时按键输入和背光输出时，可分别分配双向组与OC输出组，不能把IO0～7同组任意拆成输入、输出混用。哪些脚已连接板载外设须按具体原理图查。
+- **相关报错/日志**：🔍 芯片手册核对，无指定板卡联调。 来源：2026-12-03《确认 CH422G 扩展 IO 独立控制》。
+- **来源与资料**：[沁恒CH422手册§4、§6.1～6.4](https://files.waveshare.com/wiki/common/CH422DS1_EN.pdf)。
+
+### 如何区分 LCD 和 AMOLED，黑底测试能否作为最终依据
+- **客户问题/现象**：客户询问屏幕类型辨识方法，未给具体型号。
+- **涉及产品/型号**：微雪显示产品支持中的LCD、AMOLED、RLCD。
+- **根因**：接口、分辨率或TFT字样不能单独确定发光类型；普通透射LCD用背光，AMOLED像素自发光，但反射LCD也可无背光。
+- **回复内容（解决方法）**：先查模组/排线完整型号和规格；核对独立LEDA/LEDK、BL_EN/PWM是否确实属于屏幕背光。辅助测试可在暗处显示黑底少量白字，避免全黑时LCD自动关背光；黑色泛灰与像素熄灭只是线索，局部调光LCD和RLCD会影响判断。无背光不能反推AMOLED，结论以对应屏幕规格为准。
+- **相关报错/日志**：🔍 通用辨识方向，无指定屏幕检测；不根据照片或接口猜准确型号。 来源：2026-12-03《判断屏幕是 LCD 还是 AMOLED》。
+- **来源与资料**：原问答及微雪具体产品规格；对照[[ESP32-S3-RLCD-4.2#显示屏类型、显示特点与最高刷新率|全反射RLCD例外]]、[AMOLED产品资料](https://docs.waveshare.net/ESP32-S3-Touch-AMOLED-1.43/)；具体型号缺失，🔍 待核对模组资料。
+
 ## 通用排查与开发
 
 ### I2C 提示检查上拉是否表示硬件故障
@@ -154,3 +170,11 @@ tags: [FAE, ESP32, LVGL, Arduino, ESP-IDF]
 - **根因**：⚠️ 优先查字库数据和渲染，不凭照片判屏损；压缩解压并发、缺字/UTF-8及内存覆盖均需对照。
 - **回复内容（解决方法）**：同字体取消Compressed重新生成；若用LVGL9且LV_DRAW_SW_DRAW_UNIT_CNT>1，先改1作独立对照。核对汉字覆盖、控件实际字体及UTF-8；静态同句反复刷，固定字坏查映射/点阵，随机位置坏查并发/缓冲/内存。原答引用[Issue10293](https://github.com/lvgl/lvgl/issues/10293)，本次复核9.5.0案例及RLE共享状态讨论；相似问题不证明客户命中，修复是否合入看具体版本。先取板型、LVGL、生成参数/压缩配置，不把关闭压缩说成已修好。
 - **相关报错/日志**：⚠️ 来源：2026-11-17《排查中文字体花屏》两轮；无A/B结果、源码/版本，未改配置或做渲染测试。
+
+### chip sync 报 Invalid head of packet (0x08)，如何区分无数据和错误数据
+- **客户问题/现象**：截图在读芯片同步时失败，准确板型与目标芯片未给。
+- **涉及产品/型号**：微雪ESP32支持场景；板型待补，不能确定是P4或C5/C6。
+- **根因**：工具收到了数据但不是有效下载响应；不同于完全No serial data received，也不同于已运行stub后失步。
+- **回复内容（解决方法）**：先拔插确认目标串口并关闭占用；按对应板卡手动进下载模式后只读Chip Info验证。换短数据线直连电脑、断开外设；外置TTL核对TX/RX交叉、3.3V逻辑、GND和供电。截图已115200，不能仅建议降到同一波特率当已修复。双芯片板需确认要访问哪颗和对应接口，不从0x08判断Flash损坏。
+- **相关报错/日志**：⚠️ chip sync / Invalid head of packet (0x08)；无客户复测，准确型号仍待补。 来源：2026-12-02截图问答（聊天01a2355b-1606-7b02-af65-8e44279a205f）。
+- **来源与资料**：[esptool同步数据错误排查](https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html#invalid-head-of-packet-0xxx-possible-serial-noise-or-corruption)；原截图问答；本库P4的[[ESP32-P4-通用问题#Stub 运行后报 Invalid head of packet|stub后阶段]]单独保留。
