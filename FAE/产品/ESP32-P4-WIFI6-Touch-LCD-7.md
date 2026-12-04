@@ -12,6 +12,25 @@ tags: [FAE, ESP32-P4, USB, 供电, JTAG]
 
 ## ⚠️ 产品参数 / 规格（优先查看）
 
+### 电池电压检测接哪个 ADC，有没有独立电量计
+- **客户问题/现象**：询问电池电压的 ADC 通道、分压比，以及是否有独立 I²C 电量计。
+- **涉及产品/型号**：ESP32-P4-WIFI6-Touch-LCD-7（SKU 30738），所查主板图为 ESP32-P4-WIFI6-Touch-LCD-X，图中 PCB 丝印 Rev1.3。
+- **根因**：主板第 1 页的 `BAT` 经 R92（200 kΩ，上臂）与 R93（100 kΩ，下臂）分压到 GPIO20，C190 对地滤波。所查图纸中未见独立电量计。
+- **回复内容（解决方法）**：用 GPIO20 / ADC1_CH4 读取分压节点。上、下臂阻值比为 2∶1，电池电压约为校准后 ADC 电压的 3 倍。电池 4.2 V 时，采样点理论值约 1.4 V。若需显示电量百分比，按实际电池及负载标定；没有可读取的独立电量计地址。
+- **相关报错/日志**：🔍 来源为 2026-12-04《核对 P4 屏幕板电池与充电电路》，基于图纸和 ADC 引脚表，未实测。
+- **来源与资料**：[微雪产品资料](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-X)；[主板原理图第 1 页](https://www.waveshare.net/w/upload/b/b4/ESP32-P4-WIFI6-Touch-LCD-X-Schematic.pdf#page=1)；[[FAE/资源/资料/ESP32-P4-WIFI6-Touch-LCD-7/ESP32-P4-WIFI6-Touch-LCD-7-主板Rev1.3原理图-2026-12-04.pdf]]；[乐鑫 ADC 引脚表](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32p4/schematic-checklist-esp32p4.html#adc)。
+
+### 充电芯片、指示灯、边充边用和电池保护如何确认
+- **客户问题/现象**：询问充电状态是否可从 P4 GPIO 读取、充电电流、边充边用、过放门限和防反接。
+- **涉及产品/型号**：ESP32-P4-WIFI6-Touch-LCD-7（SKU 30738），所查主板 PCB 丝印 Rev1.3，另核对配套接口转接板。
+- **根因**：U18 为 ETA6003Q3Q，具动态电源路径管理。其 SYS 对应 `VCC_BAT`，与外部 `VCC_5V` 分别经 Q5、Q8 进入系统供电路径。U19 为 S-8261ABJMD-G3JT2S，通过放电控制管实现过放保护。
+- **回复内容（解决方法）**：
+  1. U18 第 9 脚为开漏 `STAT`。`CHG_STAT` 由主板 J7 第 9 脚引至转接板双色 LED 的红灯，未接 P4 GPIO，也无独立 `STDBY` 脚。绿灯为系统电源指示。
+  2. `USB_DET` 接地，选中 `ISET1`，R28 为 750 Ω，按手册公式计算快充设定约 1.33 A。板级路径支持边充边用，实际充入电池的电流取决于电源能力、整机负载及充电阶段。选电池前核对允许充电电流。
+  3. U19 的过放检测标称为 3.00 V，25 °C 下器件允差 ±0.05 V。主板 J13 第 1 脚接电池正极，第 2 脚接负极。图纸未见专用防反接通路，接入前按板上标识和电池插头实际线序确认极性。
+- **相关报错/日志**：🔍 来源为 2026-12-04《核对 P4 屏幕板电池与充电电路》。充电设定、过放门限、指示灯和供电路径来自图纸及手册，未测整板充电电流、实际关断电压或满载表现。
+- **来源与资料**：[主板原理图第 1–2 页](https://www.waveshare.net/w/upload/b/b4/ESP32-P4-WIFI6-Touch-LCD-X-Schematic.pdf)；[[FAE/资源/资料/ESP32-P4-WIFI6-Touch-LCD-7/ESP32-P4-WIFI6-Touch-LCD-7-主板Rev1.3原理图-2026-12-04.pdf]]；[转接板原理图第 1 页](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-X/ESP32-P4-Connect-Adapter-Schematic.pdf#page=1)；[[FAE/资源/资料/ESP32-P4-WIFI6-Touch-LCD-7/ESP32-P4-WIFI6-Touch-LCD-7-接口转接板原理图-2026-12-04.pdf]]；[ETA6003 手册第 3–4 页](https://www.eta-semi.com/wp-content/uploads/2022/03/ETA6003_V2.7.pdf#page=3)；[[FAE/资源/资料/ESP32-P4-WIFI6-Touch-LCD-7/ETA6003-充电管理芯片手册-V2.7.pdf]]；[ABLIC S-8261 手册第 4 页选型表](https://www.ablic.com/en/doc/datasheet/battery_protection/S8261_E.pdf#page=4)。
+
 ### P4 与板载 C6 如何连接和通信，是否需要另接串口
 - **客户问题/现象**：询问本产品P4和无线芯片之间的连接、通信方式，以及是否需要外接串口/AT固件。
 - **涉及产品/型号**：ESP32-P4-WIFI6-Touch-LCD-7、ESP32-C6、ESP-Hosted。

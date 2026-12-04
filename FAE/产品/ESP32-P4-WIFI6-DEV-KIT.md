@@ -161,11 +161,13 @@ tags: [FAE, ESP32-P4, USB, 音频, 烧录]
 - **相关报错/日志**：🔍 驱动开发路径，未指定或实测相机，不能承诺任意USB相机即插即用。来源：2026-11-05《确认 USB 摄像头支持情况》，本次读取完整原问答；除另注外无本板实测。
 
 ### 平板不识别开发板为键鼠，USB-A与Type-C怎样分工
-- **客户问题/现象**：实际接法为实体键鼠→USB-A，跳帽HOST；电脑→USB TO UART，平板→USB Type-C，平板未识别HID。
+- **客户问题/现象**：实际接法为实体键鼠→USB-A，跳帽HOST；电脑→USB TO UART，平板→USB Type-C，平板未识别HID。另有客户询问如何把实体键鼠的输入改键后转发给电脑，以及 USB-A 是否可用。
 - **涉及产品/型号**：ESP32-P4-WIFI6-DEV-KIT Rev1.2原图、USB HS Host与FS Device；平板型号/固件未提供。
 - **根因**：COM只证明USB-UART工作，跳帽不生成HID描述符/转发固件；原聊天最初猜测电脑采集键鼠，后被客户明确为USB-A实体键鼠，应采用后续纠正。
 - **回复内容（解决方法）**：目标链为键鼠→USB-A Host读HID→P4转换报告→USB Type-C Device→平板Host识别键鼠，USB TO UART用于日志/下载。原图Type-C到GPIO24/25，跳帽不切此Type-C数据；本次[乐鑫USB说明](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32p4/schematic-checklist-esp32p4.html#usb)确认24/25默认Serial/JTAG，单功能时可选给FS OTG，仍需固件正确PHY/Device/HID配置，不能同时让同一PHY通路承担冲突功能。先最小HID Device枚举测试，再加USB-A键鼠Host转发；电脑检查是否出现HID/仅COM/未知设备，平板用普通鼠标确认OTG与数据线。读取Host示例或接线本身不够，亦非让电脑透传识别平板。
-- **相关报错/日志**：状态：待固件名称、板端枚举日志、平板型号与测试结果；未证明本板双端转发已跑通。来源：2026-11-05《排查平板 USB OTG 识别》，本次读取完整原问答；除另注外无本板实测。
+  - 改键方案明确分工：实体键鼠插板载 USB-A，由 P4 读取 HID 报告并执行映射。电脑用数据线接板上丝印 `USB` 的原生 Type-C，由 TinyUSB HID Device 上报键鼠事件。单设备测试优先用 USB-A 1 号直连口（Rev1.1 跳 DEVICE，Rev1.2 跳 HOST）。若键鼠各占一口，切至 2–4 号 Hub 通路，核对 ESP-USB 版本支持 Hub 和 `fsls_only`，为低速或全速键鼠配置 FS/LS-only Host。
+- **相关报错/日志**：状态：待固件名称、板端枚举日志、平板型号与测试结果；未证明本板双端转发已跑通。来源：2026-11-05《排查平板 USB OTG 识别》，2026-12-04《确认 P4 开发板键鼠映射能力》补充改键方案，无双端转发实测。
+- **来源与资料**：[微雪 USB-A 跳线 FAQ](https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/FAQ/)；[Rev1.2 原理图](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-DEV-KIT/ESP32-P4-WIFI6-DEV-KIT.pdf)；[乐鑫 USB Host](https://docs.espressif.com/projects/esp-usb/en/latest/esp32p4/usb_host.html)；[乐鑫 TinyUSB HID Device 示例](https://github.com/espressif/esp-idf/tree/master/examples/peripherals/usb/device/tusb_hid)。
 
 ### 能否在板端运行 YOLO，官方性能能否作为整板帧率
 - **客户问题/现象**：询问本开发板能否运行YOLO。
